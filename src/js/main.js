@@ -26,11 +26,8 @@
   /* ---------- 스크롤 등장 (섹션 제목, 카드, 목록이 아래에서 떠오름) ---------- */
   if (!REDUCE) {
     const groups = [
-      '.sec-head > *', '.ws-steps', '.modes li', '.wow-art', '.wow-def', '.playlist .pl-item',
-      '.cta-copy > *', '.end-card', '.bento .tile', '.tracklist .track', '.you', '.oa li',
-      '.timeline li', '.faq > li',
-      '.ws-stage', '.price-player', '.sec-cta', '.tabs', '.faq-more',
-      '.cat-grid > li', '.otc', '.otc-cta', '.showcase', '.sc-stmt > *', '.art-marquee', '.sp-grid > li', '.split > *', '.cats-head > *', '.art-cta > *',
+      '.sec-head > *', '.ws-steps', '.ws-stage', '.wow-art', '.wow-def',
+      '.cat-grid > li', '.otc', '.otc-cta', '.art-marquee', '.sp-grid > li', '.cats-head > *', '.art-cta > *',
     ];
     const items = new Set();
     groups.forEach((sel) => {
@@ -48,27 +45,6 @@
     }), { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
     items.forEach((el) => io.observe(el));
   }
-
-  /* ---------- 01 히어로: 숫자 카운트 (data-count 에 숫자가 있을 때만) ---------- */
-  $$('[data-count]').forEach((el) => {
-    const target = parseInt(String(el.dataset.count).replace(/[^\d]/g, ''), 10);
-    const num = $('.num', el);
-    if (!target || !num) return; // 숫자가 정해지기 전에는 그대로 둠
-    const fmt = (n) => n.toLocaleString('ko-KR');
-    if (REDUCE) { num.textContent = fmt(target); return; }
-    num.textContent = '0';
-    const io = onView(el, (vis) => {
-      if (!vis) return;
-      io.disconnect();
-      const t0 = performance.now(), dur = 1400;
-      const tick = (t) => {
-        const k = Math.min((t - t0) / dur, 1);
-        num.textContent = fmt(Math.round(target * (1 - Math.pow(1 - k, 3))));
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.6 });
-  });
 
   /* ---------- 02 관람 단계 시연 (STEP 01~03) ----------
      - 모니터 프레임은 고정, 안쪽 화면(.ws-pane)만 바뀌어요 (opacity 250ms). STEP은 자동으로 넘어가지 않아요
@@ -243,50 +219,6 @@
     show(0);
   }
 
-  /* ---------- 03 가격 슬라이더 (설명용 예시) ---------- */
-  const range = $('[data-price]');
-  const tipBox = $('[data-price-tip]');
-  const tip = tipBox && $('b', tipBox);
-  const tipLabel = tipBox && $('small', tipBox);
-  if (range && tip) {
-    const update = (bump) => {
-      const p = ((range.value - range.min) / (range.max - range.min)) * 100;
-      range.parentElement.style.setProperty('--p', p + '%');
-      range.style.setProperty('--p', p + '%');
-      // 금액 대신 WoW의 o 개수로 (1개 ~ 최대 8개)
-      const n = Math.max(1, Math.min(8, Math.round(Number(range.value))));
-      tip.textContent = 'W' + 'o'.repeat(n) + 'W';
-      tipBox.classList.toggle('is-wow', n === 8);
-      // WoW 손그림: o가 적을 땐 연하고, 많아질수록 점점 진해져요
-      const wi = $('.wow-illust');
-      if (wi) { wi.style.opacity = n === 1 ? '0' : Math.min(1, 0.35 + (n - 2) / 6 * 0.65).toFixed(2); wi.style.setProperty('--wow-k', (0.25 + (n - 1) / 7 * 1.1).toFixed(3)); } // 크기 25% → 135%, 통통 튀며 커져요
-      range.setAttribute('aria-valuetext', tip.textContent);
-      // 말풍선이 양 끝에서 잘리지 않게
-      const half = tipBox.offsetWidth / 2 + 4, wrapW = range.parentElement.offsetWidth;
-      tipBox.style.left = Math.min(Math.max(half, wrapW * p / 100), wrapW - half) + 'px';
-      if (bump) { tipBox.classList.remove('bump'); void tipBox.offsetWidth; tipBox.classList.add('bump'); }
-    };
-    range.addEventListener('input', () => update(true));
-    update(false);
-    // 화면에 처음 들어오면 WoW → WooooW 로 스르륵 움직여 "끌 수 있다"는 걸 보여줌
-    if (!REDUCE) {
-      const io = onView(range, (vis) => {
-        if (!vis) return;
-        io.disconnect();
-        const to = Number(range.value), from = Number(range.min);
-        const t0 = performance.now(), dur = 900;
-        const tick = (t) => {
-          const k = Math.min((t - t0) / dur, 1);
-          const v = from + (to - from) * (1 - Math.pow(1 - k, 3));
-          range.value = Math.round(v);
-          update(false);
-          if (k < 1) requestAnimationFrame(tick); else { range.value = to; update(true); }
-        };
-        requestAnimationFrame(tick);
-      }, { threshold: 0.6 });
-    }
-  }
-
   /* ---------- 04 오뗌극장: 썸네일 한 줄이 오른쪽 → 왼쪽으로 계속 흘러요 (초당 25px · 아티스트 탭 롤링과 같은 속도) ----------
      같은 목록을 한 벌 복제해 뒤에 붙이고(화면낭독기 숨김) 한 벌 길이만큼 움직이면 처음과 똑같아져서 끊김 없이 반복
      움직임 줄이기 설정이면 CSS가 멈추고 가로 스크롤로 넘겨보게 해요 */
@@ -366,19 +298,6 @@
     })).then((lists) => lists.forEach((l, n) => fill(catCards[n], pickOne(l))));
   }
 
-  /* ---------- 06 아티스트 카드: 위쪽 이미지 (data-thumbs 에 지정한 썸네일, 여러 개면 무작위) ---------- */
-  $$('.sc-top[data-thumbs]').forEach((box) => {
-    const list = box.dataset.thumbs.split(',').map((x) => x.trim()).filter(Boolean);
-    if (!list.length) return; // 비워 두면 연보라 칸 그대로
-    const p = list[Math.floor(Math.random() * list.length)];
-    const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy';
-    if (p.startsWith('/')) { // 오아라이브 썸네일 경로: 작은 썸네일 먼저, 없으면 원본
-      img.onerror = () => { img.onerror = null; img.src = 'https://api.oalive.kr/files/image' + p; };
-      img.src = 'assets/thumbs/' + p.replace(/^\//, '').replace(/\//g, '-') + '.jpg';
-    } else img.src = p; // 사이트 안 이미지 파일
-    box.appendChild(img);
-  });
-
   /* ---------- 06 아티스트 모집: 영상 썸네일 두 줄이 계속 흘러요 (윗줄 ←, 아랫줄 →, 초당 25px) ----------
      같은 목록을 두 번 이어 붙이고 한 묶음 길이만큼 움직이면 처음과 똑같아져서 끊김 없이 반복
      이미지가 끝내 안 열리면 그 작품은 두 묶음에서 함께 빼서 빈 칸이 안 생기고 반복도 안 어긋나요 */
@@ -431,82 +350,6 @@
     else { fit(); addEventListener('resize', fit); }
   }
 
-  /* ---------- 06 아티스트 카드: 누르면 왼쪽으로 한 칸씩 회전 ---------- */
-  const showcase = $('.showcase');
-  if (showcase) {
-    let busy = false;
-    const rotateLeft = () => {
-      if (busy) return;
-      busy = true;
-      const cards = $$('.sc-card', showcase);
-      const first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
-      const out = cards[0];
-      showcase.appendChild(out); // 맨 앞 카드가 맨 뒤로: 모두 왼쪽으로 한 칸
-      const vertical = getComputedStyle(showcase).flexDirection === 'column';
-      cards.forEach((c) => {
-        const a = first.get(c), b = c.getBoundingClientRect();
-        if (c === out) {
-          // 빠지는 카드는 오른쪽(모바일은 아래)에서 살며시 들어와요
-          c.animate([
-            { transform: vertical ? 'translateY(40px)' : 'translateX(60px)', opacity: 0 },
-            { transform: 'none', opacity: 1 }
-          ], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
-          return;
-        }
-        const dx = a.left - b.left, dy = a.top - b.top, sy = a.height / b.height;
-        c.animate([
-          { transform: 'translate(' + dx + 'px,' + dy + 'px) scaleY(' + sy + ')', transformOrigin: 'top center' },
-          { transform: 'none', transformOrigin: 'top center' }
-        ], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
-      });
-      setTimeout(() => { busy = false; }, 540);
-    };
-    showcase.addEventListener('click', (e) => { if (e.target.closest('.sc-card')) rotateLeft(); });
-    showcase.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.sc-card')) { e.preventDefault(); rotateLeft(); } });
-  }
-
-  /* ---------- 07·10 펼침 목록: 부드럽게 열리고, 하나만 열림 ---------- */
-  $$('.track-a, .faq-a').forEach((a) => {
-    if (a.firstElementChild && a.firstElementChild.classList.contains('acc-inner')) return;
-    const inner = document.createElement('div');
-    inner.className = 'acc-inner';
-    while (a.firstChild) inner.appendChild(a.firstChild);
-    a.appendChild(inner);
-  });
-  $$('[data-accordion]').forEach((list) => {
-    list.addEventListener('click', (e) => {
-      const btn = e.target.closest('button');
-      if (!btn || !list.contains(btn)) return;
-      const item = btn.parentElement;
-      const willOpen = !item.classList.contains('is-open');
-      [...list.children].forEach((li) => {
-        li.classList.remove('is-open');
-        li.querySelector('button')?.setAttribute('aria-expanded', 'false');
-      });
-      if (willOpen) {
-        item.classList.add('is-open');
-        btn.setAttribute('aria-expanded', 'true');
-      }
-    });
-  });
-
-  /* ---------- 10 FAQ 탭 ---------- */
-  const tabs = $$('.tabs [data-tab]');
-  const panels = $$('.faq[data-panel]');
-  const selectTab = (name) => {
-    tabs.forEach((t) => {
-      const on = t.dataset.tab === name;
-      t.classList.toggle('is-on', on);
-      t.setAttribute('aria-selected', on);
-      t.tabIndex = on ? 0 : -1;
-    });
-    panels.forEach((p) => {
-      p.hidden = p.dataset.panel !== name;
-    });
-  };
-  tabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
-  $$('[data-faq-tab]').forEach((a) => a.addEventListener('click', () => selectTab(a.dataset.faqTab)));
-
   /* ---------- 관객 / 아티스트: 고른 쪽 내용만 보여줘요 ----------
      기본은 관객 내용 (처음부터 보임, 자동 스크롤 없음). 영상 안 버튼 [data-role-go] 이나 주소 #forAudience / #forArtist 로 바꿔요
      - 버튼: 내용 전환 + 그 쪽 첫 섹션(관객 #how · 아티스트 #artist)으로 부드럽게 이동, 주소는 바뀔 때만 기록 추가(같으면 덮어씀)
@@ -531,7 +374,6 @@
     curRole = role;
     rolePanels.forEach((p) => { p.hidden = p.dataset.rolePanel !== role; });
     document.body.dataset.role = role;                     // 하단 CTA 문구·링크
-    selectTab(role === 'artist' ? 'artist' : 'aud');      // FAQ도 같이
     window.dispatchEvent(new Event('resize'));             // 새로 보이는 섹션들이 크기를 다시 재도록
   };
   const scrollToEl = (el, smooth) => {
@@ -583,46 +425,6 @@
     requestAnimationFrame(() => scrollToEl(el, false));
   });
 
-  /* ---------- 스크롤에 따라 채워지는 것들 ---------- */
-  const dividers = $$('.chapter-divider');
-  const timeline = $('.timeline');
-  const tlItems = timeline ? $$('li', timeline) : [];
-  const progress = (el, start = 0.9, end = 0.4) => {
-    // el 이 화면 아래쪽(start)에서 위쪽(end)까지 지나가는 동안 0 → 1
-    const r = el.getBoundingClientRect();
-    const vh = innerHeight;
-    const k = (vh * start - r.top) / (vh * (start - end) + r.height);
-    return Math.max(0, Math.min(1, k));
-  };
-  let ticking = false;
-  const onScroll = () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      // 챕터 구분선: 원래 비율(45%, 82%)까지 스크롤에 맞춰 차오름
-      dividers.forEach((d) => {
-        const i = $('.cd-track i', d);
-        if (!i) return;
-        const max = parseFloat(i.style.width) || 50;
-        d.style.setProperty('--cd', (progress(d, 1, 0.5) * max).toFixed(1) + '%');
-      });
-      // 09 타임라인: 선이 채워지고, 지나간 주차의 점이 켜짐
-      if (timeline) {
-        const k = progress(timeline, 0.75, 0.35);
-        timeline.style.setProperty('--tl', (k * 100).toFixed(1) + '%');
-        tlItems.forEach((li, n) => li.classList.toggle('is-on', k >= n / (tlItems.length - 1) - 0.02));
-      }
-      ticking = false;
-    });
-  };
-  if (REDUCE) {
-    dividers.forEach((d) => { const i = $('.cd-track i', d); if (i) d.style.setProperty('--cd', i.style.width); });
-    if (timeline) { timeline.style.setProperty('--tl', '100%'); tlItems.forEach((li) => li.classList.add('is-on')); }
-  } else {
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    onScroll();
-  }
 })();
 
 
