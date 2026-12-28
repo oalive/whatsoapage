@@ -59,7 +59,7 @@
                PC assets/video/hero.mp4 (16:9) / 모바일(767px 이하) assets/video/hero-mo.mp4 (9:16 세로, 1080×1920) · 같은 이름으로 바꿀 땐 ?v= 숫자도 올려요
                바로 아래 스크립트가 화면 너비를 보고 하나만 골라 받아요 (움직임 줄이기 설정이면 PC 영상) -->
           <div class="hv-media">
-            <video class="hv-video" data-src-pc="assets/video/hero.mp4" data-poster-pc="assets/video/hero.jpg" data-src-mo="assets/video/hero-mo.mp4?v=2" data-poster-mo="assets/video/hero-mo.jpg?v=2" poster="assets/video/hero.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            <video class="hv-video" data-src-pc="assets/video/hero.mp4" data-poster-pc="assets/video/hero.jpg" data-src-mo="assets/video/hero-mo.mp4?v=3" data-poster-mo="assets/video/hero-mo.jpg?v=3" poster="assets/video/hero.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
             <script>(function(){var v=document.currentScript.previousElementSibling,m=matchMedia('(max-width: 767px) and (prefers-reduced-motion: no-preference)');function pick(){var mo=m.matches,s=mo?v.getAttribute('data-src-mo'):v.getAttribute('data-src-pc');if(v.getAttribute('src')===s)return;v.setAttribute('poster',mo?v.getAttribute('data-poster-mo'):v.getAttribute('data-poster-pc'));v.setAttribute('src',s);var p=v.play();if(p&&p.catch)p.catch(function(){});}pick();if(m.addEventListener)m.addEventListener('change',pick);else if(m.addListener)m.addListener(pick);})();</script>
             <div class="hv-dim" aria-hidden="true"></div>
           </div>
